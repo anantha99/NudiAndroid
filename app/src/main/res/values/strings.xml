@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Nudi</string>
+    <string name="accessibility_service_label">Nudi Dictation</string>
+    <string name="accessibility_service_description">Lets Nudi insert dictated text into the active text field when you use the floating bubble.</string>
+    <string name="notification_channel_dictation">Nudi dictation</string>
+    <string name="notification_dictation_running">Nudi dictation bubble is running</string>
+</resources>
