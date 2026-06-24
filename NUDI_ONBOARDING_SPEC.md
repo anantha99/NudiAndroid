@@ -54,7 +54,7 @@ Supporting promise:
 
 Privacy promise:
 
-"You control when recording starts. Audio you record is sent to Groq for transcription using your own Groq API key. Nudi does not require an account, does not run an Unmute/Nudi server, and should not include ads or telemetry if that remains true for release."
+"You control when recording starts. Audio you record is sent to Groq for transcription using your own Groq API key. Nudi does not require an account, does not run an Nudi server, and should not include ads or telemetry if that remains true for release."
 
 ## Design Goals
 
@@ -84,7 +84,7 @@ Mandatory visual qualities:
 | Progress | Show clear progress such as `Step 2 of 7` or a quiet progress rail. |
 | Permission cards | Use consistent status states: `Needed`, `Allowed`, `Open Settings`, `Denied`, `Try Again`. |
 | System steps | Treat Android Settings screens as part of the flow with illustrated instructions before launching settings. |
-| Brand | Use `Nudi` as the app name everywhere. Avoid `Unmute` in user-facing release designs. |
+| Brand | Use `Nudi` as the app name everywhere. Avoid `Nudi` in user-facing release designs. |
 | Language | Simple English. Avoid technical terms unless paired with plain explanation. |
 | Accessibility | Large touch targets, high contrast, screen-reader-friendly labels. |
 
@@ -162,7 +162,7 @@ Content:
 | Card 2 title | `Your key stays on this device` |
 | Card 2 body | `You provide your own Groq API key. Nudi stores it encrypted on your phone and uses it only to call Groq.` |
 | Card 3 title | `No Nudi account` |
-| Card 3 body | `For this release, Nudi does not require signup, ads, or an Unmute/Nudi server.` |
+| Card 3 body | `For this release, Nudi does not require signup, ads, or an Nudi server.` |
 | Card 4 title | `Text insertion is local` |
 | Card 4 body | `Nudi uses Android Accessibility only to place the transcript into the active text field when you ask it to.` |
 | Primary CTA | `Continue` |
@@ -529,7 +529,7 @@ Core copy:
 | Cloud transcription | `Nudi sends the audio you choose to record to Groq for transcription.` |
 | API key | `You provide your own Groq API key. Nudi stores it encrypted on this device.` |
 | No account | `Nudi does not require a Nudi account.` |
-| No server | `Nudi does not use an Unmute/Nudi server for transcription.` |
+| No server | `Nudi does not use an Nudi server for transcription.` |
 | No ads | `Nudi does not sell or share your data for ads.` |
 | No telemetry | `Nudi does not include telemetry if the release build keeps telemetry out.` |
 | Delete key | `Remove your saved Groq key from Nudi settings at any time.` |
@@ -561,7 +561,7 @@ Required statements:
 | API key storage | State that the key is stored encrypted on the device. |
 | API key use | State that the key is sent to Groq as authorization for transcription and validation requests. |
 | No signup | State that Nudi does not require an account if true. |
-| No Nudi server | State that audio does not pass through an Unmute/Nudi server if true. |
+| No Nudi server | State that audio does not pass through an Nudi server if true. |
 | No ads | State that data is not sold or shared for advertising. |
 | No telemetry | State no telemetry only if the release build truly has none. |
 | Accessibility | Explain that Accessibility is used to identify editable fields and insert dictated text at the user's request. |

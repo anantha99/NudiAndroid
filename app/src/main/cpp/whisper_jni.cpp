@@ -88,12 +88,12 @@ bool should_abort(void *) {
 } // namespace
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_apps_unmute_whisper_JniWhisperNative_nativeCancel(JNIEnv *, jobject) {
+Java_com_apps_nudi_whisper_JniWhisperNative_nativeCancel(JNIEnv *, jobject) {
     g_cancel_requested.store(true);
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_apps_unmute_whisper_JniWhisperNative_nativeTranscribe(
+Java_com_apps_nudi_whisper_JniWhisperNative_nativeTranscribe(
         JNIEnv * env,
         jobject,
         jstring model_path,

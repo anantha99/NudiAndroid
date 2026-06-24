@@ -6,7 +6,7 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
-    <exclude domain="sharedpref" path="unmute_secure_prefs.xml" />
+    <exclude domain="sharedpref" path="nudi_secure_prefs.xml" />
     <exclude domain="file" path="whisper-models/" />
     <!--
    <include domain="sharedpref" path="."/>

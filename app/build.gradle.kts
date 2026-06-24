@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "com.apps.unmute"
+    namespace = "com.apps.nudi"
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId = "com.apps.unmute"
+        applicationId = "com.apps.nudi"
         minSdk = 30
         targetSdk = 36
         versionCode = 1

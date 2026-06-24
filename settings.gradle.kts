@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "UnMute"
+rootProject.name = "Nudi"
 include(":app")
  

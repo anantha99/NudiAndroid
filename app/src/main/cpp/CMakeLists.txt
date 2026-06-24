@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22.1)
 
-project(unmute_whisper)
+project(nudi_whisper)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,13 +18,13 @@ set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(${WHISPER_CPP_DIR} ${CMAKE_BINARY_DIR}/whisper.cpp)
 
-add_library(unmute_whisper SHARED whisper_jni.cpp)
+add_library(nudi_whisper SHARED whisper_jni.cpp)
 
 find_library(LOG_LIB log)
 find_library(ANDROID_LIB android)
 
 target_link_libraries(
-        unmute_whisper
+        nudi_whisper
         whisper
         ${LOG_LIB}
         ${ANDROID_LIB}

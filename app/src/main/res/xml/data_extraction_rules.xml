@@ -5,7 +5,7 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="sharedpref" path="unmute_secure_prefs.xml" />
+        <exclude domain="sharedpref" path="nudi_secure_prefs.xml" />
         <exclude domain="file" path="whisper-models/" />
         <!-- TODO: Use <include> and <exclude> to control what is backed up.
         <include .../>
@@ -13,7 +13,7 @@
         -->
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="unmute_secure_prefs.xml" />
+        <exclude domain="sharedpref" path="nudi_secure_prefs.xml" />
         <exclude domain="file" path="whisper-models/" />
     </device-transfer>
 </data-extraction-rules>
