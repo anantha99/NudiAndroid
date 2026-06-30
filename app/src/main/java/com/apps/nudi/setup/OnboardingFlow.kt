@@ -8,17 +8,31 @@ data class SetupRequirements(
     val hasApiKey: Boolean,
 )
 
+fun missingRequiredSetupSteps(
+    requirements: SetupRequirements,
+    requireNotifications: Boolean = false,
+): List<OnboardingStep> = buildList {
+    if (!requirements.microphoneGranted) {
+        add(OnboardingStep.Microphone)
+    }
+    if (!requirements.overlayGranted) {
+        add(OnboardingStep.Overlay)
+    }
+    if (!requirements.accessibilityEnabled) {
+        add(OnboardingStep.AccessibilityService)
+    }
+    if (requireNotifications && !requirements.notificationsGranted) {
+        add(OnboardingStep.Notifications)
+    }
+    if (!requirements.hasApiKey) {
+        add(OnboardingStep.GroqKey)
+    }
+}
+
 fun firstMissingRequiredStep(
     requirements: SetupRequirements,
     requireNotifications: Boolean = false,
-): OnboardingStep? = when {
-    !requirements.microphoneGranted -> OnboardingStep.Microphone
-    !requirements.overlayGranted -> OnboardingStep.Overlay
-    !requirements.accessibilityEnabled -> OnboardingStep.AccessibilityService
-    requireNotifications && !requirements.notificationsGranted -> OnboardingStep.Notifications
-    !requirements.hasApiKey -> OnboardingStep.GroqKey
-    else -> null
-}
+): OnboardingStep? = missingRequiredSetupSteps(requirements, requireNotifications).firstOrNull()
 
 fun OnboardingStep.nextStep(): OnboardingStep = when (this) {
     OnboardingStep.Welcome -> OnboardingStep.PrivacyPolicy

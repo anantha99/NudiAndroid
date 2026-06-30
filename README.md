@@ -65,6 +65,48 @@ Run unit tests:
 ./gradlew testDebugUnitTest
 ```
 
+## Release Signing
+
+Release builds read signing credentials from ignored local configuration or environment variables. Do not commit keystores, passwords, or `keystore.properties`.
+
+Local `keystore.properties` format:
+
+```properties
+storeFile=keystore/nudi-release-key.jks
+storePassword=<store password>
+keyAlias=nudi
+keyPassword=<key password>
+```
+
+Equivalent environment variables are also supported:
+
+```bash
+NUDI_STORE_FILE=keystore/nudi-release-key.jks
+NUDI_STORE_PASSWORD=<store password>
+NUDI_KEY_ALIAS=nudi
+NUDI_KEY_PASSWORD=<key password>
+```
+
+Build the signed Play Store bundle:
+
+```bash
+./gradlew bundleRelease
+```
+
+The release bundle is written to `app/build/outputs/bundle/release/app-release.aab`.
+
+## Privacy Policy
+
+Privacy policy source: `docs/privacy-policy.html`.
+
+Play Console privacy policy URL:
+
+```text
+https://anantha99.github.io/NudiAndroid/privacy-policy.html
+```
+
+To make this URL live, enable GitHub Pages for this repository from the `main` branch `/docs` folder after the policy file is merged.
+
 ## Install And Run
 
 Install the latest debug APK on a connected device:

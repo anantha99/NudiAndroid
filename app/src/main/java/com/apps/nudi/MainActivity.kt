@@ -68,6 +68,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -88,8 +94,10 @@ import com.apps.nudi.dictation.DictationState
 import com.apps.nudi.overlay.FloatingBubbleState
 import com.apps.nudi.overlay.FloatingBubbleService
 import com.apps.nudi.setup.OnboardingStep
+import com.apps.nudi.setup.SetupRequirements
 import com.apps.nudi.setup.SetupUiState
 import com.apps.nudi.setup.SetupViewModel
+import com.apps.nudi.setup.missingRequiredSetupSteps
 import com.apps.nudi.ui.theme.NudiTheme
 import kotlin.math.roundToInt
 
@@ -194,7 +202,16 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    val allRequiredReady = micGranted && overlayGranted && accessibilityEnabled && setupState.hasApiKey
+    val missingSetupSteps = missingRequiredSetupSteps(
+        SetupRequirements(
+            microphoneGranted = micGranted,
+            overlayGranted = overlayGranted,
+            accessibilityEnabled = accessibilityEnabled,
+            notificationsGranted = notificationsGranted,
+            hasApiKey = setupState.hasApiKey,
+        ),
+    )
+    val allRequiredReady = missingSetupSteps.isEmpty()
 
     Box(
         modifier = modifier
@@ -215,7 +232,10 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
 
         when (setupState.currentStep) {
             OnboardingStep.Welcome -> WelcomeScreen(onPrimary = setupViewModel::advanceOnboarding)
-            OnboardingStep.PrivacyPolicy -> PrivacyPolicyScreen(onPrimary = setupViewModel::advanceOnboarding)
+            OnboardingStep.PrivacyPolicy -> PrivacyPolicyScreen(
+                onPrimary = setupViewModel::advanceOnboarding,
+                onOpenPolicy = { openPrivacyPolicy(context) },
+            )
             OnboardingStep.Microphone -> MicrophoneScreen(
                 granted = micGranted,
                 onPrimary = {
@@ -265,10 +285,7 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
             OnboardingStep.AllSet -> ReadyScreen(
                 setupState = setupState,
                 dictationState = dictationState,
-                micGranted = micGranted,
-                overlayGranted = overlayGranted,
-                accessibilityEnabled = accessibilityEnabled,
-                notificationsGranted = notificationsGranted,
+                missingSetupSteps = missingSetupSteps,
                 allRequiredReady = allRequiredReady,
                 bubbleRunning = bubbleRunning,
                 onStart = {
@@ -312,7 +329,7 @@ private fun WelcomeScreen(onPrimary: () -> Unit) {
 }
 
 @Composable
-private fun PrivacyPolicyScreen(onPrimary: () -> Unit) {
+private fun PrivacyPolicyScreen(onPrimary: () -> Unit, onOpenPolicy: () -> Unit) {
     OnboardingFrame(
         step = OnboardingStep.PrivacyPolicy,
         title = "Before we begin.",
@@ -346,10 +363,16 @@ private fun PrivacyPolicyScreen(onPrimary: () -> Unit) {
                 )
                 PolicySection(
                     title = "Your control",
-                    body = "You can stop the bubble, revoke permissions, or remove your saved Groq key from Android settings at any time.",
+                    body = "You can stop the bubble, revoke permissions, or clear Nudi app data in Android Settings to remove saved data.",
                 )
             }
         }
+        Spacer(Modifier.height(12.dp))
+        OutlinedNudiButton(
+            label = "Read full privacy policy",
+            onClick = onOpenPolicy,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -501,10 +524,7 @@ private fun GroqKeyScreen(
 private fun ReadyScreen(
     setupState: SetupUiState,
     dictationState: DictationState,
-    micGranted: Boolean,
-    overlayGranted: Boolean,
-    accessibilityEnabled: Boolean,
-    notificationsGranted: Boolean,
+    missingSetupSteps: List<OnboardingStep>,
     allRequiredReady: Boolean,
     bubbleRunning: Boolean,
     onStart: () -> Unit,
@@ -517,20 +537,38 @@ private fun ReadyScreen(
         primaryLabel = if (allRequiredReady) null else "Continue setup",
         primaryEnabled = true,
         onPrimary = onStart,
-        showProgress = !setupState.onboardingCompleted,
+        showProgress = false,
+        contentScrollable = true,
+        footerContent = if (allRequiredReady) {
+            {
+                BubblePowerSlider(
+                    running = bubbleRunning,
+                    onStart = onStart,
+                    onStop = onStop,
+                )
+            }
+        } else {
+            null
+        },
     ) {
-        NudiLogoOrb(size = 92)
-        Spacer(Modifier.height(22.dp))
+        NudiLogoOrb(size = 82)
+        Spacer(Modifier.height(18.dp))
         DarkCard(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ChecklistRow("Groq key connected", setupState.hasApiKey)
-                ChecklistRow("Microphone allowed", micGranted)
-                ChecklistRow("Floating bubble allowed", overlayGranted)
-                ChecklistRow("Text insertion enabled", accessibilityEnabled)
-                ChecklistRow("Notifications allowed", notificationsGranted)
+                if (missingSetupSteps.isEmpty()) {
+                    ChecklistRow("All required setup approved", checked = true)
+                } else {
+                    Text(
+                        text = "Needs attention",
+                        style = MaterialTheme.typography.labelLarge.copy(color = NudiAccent),
+                    )
+                    missingSetupSteps.forEach { step ->
+                        ChecklistRow(setupAttentionLabel(step), checked = false)
+                    }
+                }
             }
         }
         if (allRequiredReady) {
@@ -546,15 +584,21 @@ private fun ReadyScreen(
                         style = MaterialTheme.typography.bodyMedium.copy(color = NudiText),
                     )
                     Text("Latest transcripts are not shown here for privacy.", style = MaterialTheme.typography.bodySmall.copy(color = NudiMuted))
-                    BubblePowerSlider(
-                        running = bubbleRunning,
-                        onStart = onStart,
-                        onStop = onStop,
-                    )
                 }
             }
         }
     }
+}
+
+private fun setupAttentionLabel(step: OnboardingStep): String = when (step) {
+    OnboardingStep.Microphone -> "Microphone permission needed"
+    OnboardingStep.Overlay -> "Floating bubble permission needed"
+    OnboardingStep.AccessibilityService -> "Text insertion permission needed"
+    OnboardingStep.Notifications -> "Notification permission needed"
+    OnboardingStep.GroqKey -> "Groq key needed"
+    OnboardingStep.Welcome,
+    OnboardingStep.PrivacyPolicy,
+    OnboardingStep.AllSet -> "Setup step needed"
 }
 
 @Composable
@@ -570,6 +614,8 @@ private fun OnboardingFrame(
     primaryEnabled: Boolean = true,
     showProgress: Boolean = true,
     centerContent: Boolean = false,
+    contentScrollable: Boolean = false,
+    footerContent: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -579,10 +625,13 @@ private fun OnboardingFrame(
             .navigationBarsPadding()
             .padding(horizontal = 32.dp, vertical = 20.dp),
     ) {
+        val contentModifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .then(if (contentScrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = contentModifier,
             verticalArrangement = if (centerContent) Arrangement.Center else Arrangement.Top,
         ) {
             if (centerContent) {
@@ -641,6 +690,14 @@ private fun OnboardingFrame(
                 enabled = primaryEnabled,
                 onClick = onPrimary,
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (footerContent != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                content = footerContent,
             )
         }
         if (showProgress) {
@@ -1029,11 +1086,20 @@ private fun BubblePowerSlider(
             .clip(RoundedCornerShape(18.dp))
             .background(NudiSurfaceRaised)
             .border(1.dp, NudiBorderStrong, RoundedCornerShape(18.dp))
-            .onSizeChanged { trackWidthPx = it.width.toFloat() },
+            .onSizeChanged { trackWidthPx = it.width.toFloat() }
+            .semantics {
+                role = Role.Button
+                contentDescription = if (running) "Stop Nudi bubble" else "Start Nudi bubble"
+                stateDescription = if (running) "Bubble running" else "Bubble stopped"
+                onClick(label = if (running) "Stop bubble" else "Start bubble") {
+                    if (running) onStop() else onStart()
+                    true
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = if (running) "Slide left to stop" else "Slide right to start",
+            text = if (running) "Slide left to stop bubble" else "Slide right to start bubble",
             color = NudiMuted,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
@@ -1145,6 +1211,10 @@ private fun openOverlaySettings(context: Context) {
 
 private fun openGroqConsole(context: Context) {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.groq.com/keys")))
+}
+
+private fun openPrivacyPolicy(context: Context) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.privacy_policy_url))))
 }
 
 private fun startBubbleService(context: Context) {

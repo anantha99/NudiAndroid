@@ -23,6 +23,69 @@ class OnboardingFlowTest {
     }
 
     @Test
+    fun missingRequiredSetupStepsReturnsOnlyStepsNeedingAttention() {
+        val missingSteps = missingRequiredSetupSteps(
+            completeRequirements().copy(
+                microphoneGranted = false,
+                accessibilityEnabled = false,
+                notificationsGranted = false,
+            ),
+        )
+
+        assertEquals(
+            listOf(OnboardingStep.Microphone, OnboardingStep.AccessibilityService),
+            missingSteps,
+        )
+    }
+
+    @Test
+    fun missingRequiredSetupStepsReturnsEmptyWhenRequiredSetupIsComplete() {
+        assertEquals(emptyList<OnboardingStep>(), missingRequiredSetupSteps(completeRequirements()))
+    }
+
+    @Test
+    fun missingRequiredSetupStepsCanTreatNotificationsAsRequired() {
+        val missingSteps = missingRequiredSetupSteps(
+            completeRequirements().copy(notificationsGranted = false),
+            requireNotifications = true,
+        )
+
+        assertEquals(listOf(OnboardingStep.Notifications), missingSteps)
+    }
+
+    @Test
+    fun missingRequiredSetupStepsFollowsRequiredStepOrder() {
+        val requirements = SetupRequirements(
+            microphoneGranted = false,
+            overlayGranted = false,
+            accessibilityEnabled = false,
+            notificationsGranted = false,
+            hasApiKey = false,
+        )
+
+        assertEquals(
+            listOf(
+                OnboardingStep.Microphone,
+                OnboardingStep.Overlay,
+                OnboardingStep.AccessibilityService,
+                OnboardingStep.GroqKey,
+            ),
+            missingRequiredSetupSteps(requirements),
+        )
+
+        assertEquals(
+            listOf(
+                OnboardingStep.Microphone,
+                OnboardingStep.Overlay,
+                OnboardingStep.AccessibilityService,
+                OnboardingStep.Notifications,
+                OnboardingStep.GroqKey,
+            ),
+            missingRequiredSetupSteps(requirements, requireNotifications = true),
+        )
+    }
+
+    @Test
     fun nextStepFollowsRequestedOnboardingOrder() {
         assertEquals(OnboardingStep.PrivacyPolicy, OnboardingStep.Welcome.nextStep())
         assertEquals(OnboardingStep.Microphone, OnboardingStep.PrivacyPolicy.nextStep())
