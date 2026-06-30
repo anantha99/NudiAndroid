@@ -4,4 +4,5 @@
     <string name="accessibility_service_description">Lets Nudi insert dictated text into the active text field when you use the floating bubble.</string>
     <string name="notification_channel_dictation">Nudi dictation</string>
     <string name="notification_dictation_running">Nudi dictation bubble is running</string>
+    <string name="privacy_policy_url">https://anantha99.github.io/NudiAndroid/privacy-policy.html</string>
 </resources>

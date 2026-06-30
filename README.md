@@ -65,6 +65,18 @@ Run unit tests:
 ./gradlew testDebugUnitTest
 ```
 
+## Privacy Policy
+
+Privacy policy source: `docs/privacy-policy.html`.
+
+Play Console privacy policy URL:
+
+```text
+https://anantha99.github.io/NudiAndroid/privacy-policy.html
+```
+
+To make this URL live, enable GitHub Pages for this repository from the `main` branch `/docs` folder after the policy file is merged.
+
 ## Install And Run
 
 Install the latest debug APK on a connected device:

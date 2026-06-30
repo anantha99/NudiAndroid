@@ -215,7 +215,10 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
 
         when (setupState.currentStep) {
             OnboardingStep.Welcome -> WelcomeScreen(onPrimary = setupViewModel::advanceOnboarding)
-            OnboardingStep.PrivacyPolicy -> PrivacyPolicyScreen(onPrimary = setupViewModel::advanceOnboarding)
+            OnboardingStep.PrivacyPolicy -> PrivacyPolicyScreen(
+                onPrimary = setupViewModel::advanceOnboarding,
+                onOpenPolicy = { openPrivacyPolicy(context) },
+            )
             OnboardingStep.Microphone -> MicrophoneScreen(
                 granted = micGranted,
                 onPrimary = {
@@ -312,7 +315,7 @@ private fun WelcomeScreen(onPrimary: () -> Unit) {
 }
 
 @Composable
-private fun PrivacyPolicyScreen(onPrimary: () -> Unit) {
+private fun PrivacyPolicyScreen(onPrimary: () -> Unit, onOpenPolicy: () -> Unit) {
     OnboardingFrame(
         step = OnboardingStep.PrivacyPolicy,
         title = "Before we begin.",
@@ -346,10 +349,16 @@ private fun PrivacyPolicyScreen(onPrimary: () -> Unit) {
                 )
                 PolicySection(
                     title = "Your control",
-                    body = "You can stop the bubble, revoke permissions, or remove your saved Groq key from Android settings at any time.",
+                    body = "You can stop the bubble, revoke permissions, or clear Nudi app data in Android Settings to remove saved data.",
                 )
             }
         }
+        Spacer(Modifier.height(12.dp))
+        OutlinedNudiButton(
+            label = "Read full privacy policy",
+            onClick = onOpenPolicy,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -1145,6 +1154,10 @@ private fun openOverlaySettings(context: Context) {
 
 private fun openGroqConsole(context: Context) {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.groq.com/keys")))
+}
+
+private fun openPrivacyPolicy(context: Context) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(context.getString(R.string.privacy_policy_url))))
 }
 
 private fun startBubbleService(context: Context) {

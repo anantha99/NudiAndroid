@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nudi Privacy Policy</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    body {
+      margin: 0;
+      background: #141311;
+      color: #e8e4df;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 48px 20px 64px;
+    }
+
+    h1,
+    h2 {
+      line-height: 1.2;
+      color: #f2f0ec;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: clamp(2rem, 8vw, 3.75rem);
+      letter-spacing: -0.05em;
+    }
+
+    h2 {
+      margin-top: 36px;
+      font-size: 1.3rem;
+    }
+
+    p,
+    li {
+      color: #cfc8bf;
+    }
+
+    a {
+      color: #dbc3a8;
+    }
+
+    .updated {
+      color: #8c8882;
+      margin-top: 0;
+    }
+
+    .summary {
+      margin: 32px 0;
+      padding: 20px;
+      border: 1px solid #3a3631;
+      border-radius: 18px;
+      background: #1f1e1b;
+    }
+
+    strong {
+      color: #f2f0ec;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Nudi Privacy Policy</h1>
+    <p class="updated">Last updated: June 30, 2026</p>
+
+    <p>
+      Nudi is a floating dictation button for Android. This policy explains what data Nudi handles when you use the app.
+    </p>
+
+    <section class="summary" aria-label="Privacy summary">
+      <p><strong>Short version:</strong> recording starts only after you use the Nudi bubble. Nudi sends the audio you choose to record to Groq for transcription using the Groq API key you provide. Your Groq API key is stored encrypted on your device. Nudi uses Android Accessibility only to insert dictated text into the active text field at your request.</p>
+    </section>
+
+    <h2>Data Nudi Handles</h2>
+    <ul>
+      <li><strong>Audio recordings:</strong> Nudi records audio only after you start dictation from the floating bubble. When you stop dictation, the recorded audio is sent to Groq for speech-to-text transcription.</li>
+      <li><strong>Groq API key:</strong> You provide your own Groq API key. Nudi stores the key encrypted on your device and sends it to Groq as authorization for key validation and transcription requests.</li>
+      <li><strong>Transcripts:</strong> Groq returns transcribed text to Nudi so the app can insert it into the active text field. Nudi does not keep a transcript history.</li>
+      <li><strong>Setup state and settings:</strong> Nudi stores local setup state and transcription settings on your device so onboarding and app preferences work correctly.</li>
+    </ul>
+
+    <h2>How Audio Is Processed</h2>
+    <p>
+      Nudi does not record passively. Recording starts only when you tap or slide the Nudi bubble to begin dictation. After you finish speaking, Nudi sends that recording directly to Groq for transcription. Audio does not pass through a Nudi server.
+    </p>
+    <p>
+      Groq's handling of audio and API requests is governed by Groq's own terms and privacy policy. You can review Groq's privacy policy at <a href="https://groq.com/privacy-policy/">https://groq.com/privacy-policy/</a>.
+    </p>
+
+    <h2>How Nudi Uses Permissions</h2>
+    <ul>
+      <li><strong>Microphone:</strong> records speech after you start dictation.</li>
+      <li><strong>Internet:</strong> sends recorded audio and API authorization to Groq for transcription and key validation.</li>
+      <li><strong>Display over other apps:</strong> shows the floating dictation bubble while you use other apps.</li>
+      <li><strong>Accessibility:</strong> identifies editable text fields and inserts the returned transcript when you ask Nudi to dictate. Nudi does not send screen content to Groq.</li>
+      <li><strong>Foreground service and notifications:</strong> keep the dictation bubble running and show Android's visible service notification while the bubble is active.</li>
+    </ul>
+
+    <h2>Clipboard Fallback</h2>
+    <p>
+      Nudi first tries to insert dictated text directly into the active text field. If direct insertion fails, Nudi may copy the transcript to your clipboard so Android can paste it or so you can paste it manually. Nudi marks this clipboard item as sensitive when Android supports it and clears it shortly after if it is still the current clipboard item.
+    </p>
+
+    <h2>What Nudi Does Not Do</h2>
+    <ul>
+      <li>Nudi does not require a Nudi account.</li>
+      <li>Nudi does not use a Nudi server for transcription.</li>
+      <li>Nudi does not sell your data.</li>
+      <li>Nudi does not share your data for advertising.</li>
+      <li>Nudi does not include advertising or analytics SDKs in this release.</li>
+      <li>Nudi does not upload screen content to Groq.</li>
+    </ul>
+
+    <h2>Your Controls</h2>
+    <ul>
+      <li>You can stop recording by tapping the Nudi bubble again.</li>
+      <li>You can stop the floating bubble from Nudi or from Android's notification.</li>
+      <li>You can clear Nudi app data in Android Settings to remove the saved Groq API key, setup state, and saved settings.</li>
+      <li>You can revoke microphone, notification, display-over-apps, and Accessibility permissions in Android Settings.</li>
+      <li>You can uninstall Nudi from Android Settings if you no longer want to use the app.</li>
+    </ul>
+
+    <h2>Children's Privacy</h2>
+    <p>
+      Nudi is not directed to children. If you believe a child has provided personal information through Nudi, contact the developer so the issue can be reviewed.
+    </p>
+
+    <h2>Changes To This Policy</h2>
+    <p>
+      This policy may be updated as Nudi changes. The updated date at the top of this page will change when the policy is revised.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      For privacy questions, contact the developer through the Nudi GitHub repository at <a href="https://github.com/anantha99/NudiAndroid/issues">https://github.com/anantha99/NudiAndroid/issues</a>.
+    </p>
+  </main>
+</body>
+</html>
