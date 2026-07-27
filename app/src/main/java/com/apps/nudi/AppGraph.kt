@@ -22,6 +22,11 @@ import com.apps.nudi.settings.TranscriptionSettingsStore
 import com.apps.nudi.results.AndroidResultHistoryStore
 import com.apps.nudi.results.ResultHistoryStore
 import com.apps.nudi.skills.RespondWithTextSkill
+import com.apps.nudi.skills.device.ComposeMessageSkill
+import com.apps.nudi.skills.device.CreateCalendarEventSkill
+import com.apps.nudi.skills.device.OpenUrlSkill
+import com.apps.nudi.skills.device.SetAlarmSkill
+import com.apps.nudi.skills.device.SetTimerSkill
 import com.apps.nudi.skills.files.ConvertImageSkill
 import com.apps.nudi.skills.files.FileDelivery
 import com.apps.nudi.skills.files.ImagesToPdfSkill
@@ -142,6 +147,11 @@ object AppGraph {
                         add(ImagesToPdfSkill(delivery))
                         add(PdfToImagesSkill(delivery))
                         add(TextToPdfSkill(delivery))
+                        add(SetAlarmSkill(appContext))
+                        add(SetTimerSkill(appContext))
+                        add(CreateCalendarEventSkill(appContext))
+                        add(OpenUrlSkill(appContext))
+                        add(ComposeMessageSkill(appContext))
                     },
                 ),
                 dictationBusy = {

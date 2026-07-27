@@ -248,10 +248,21 @@ class AgentCoordinator(
             "Decide what they want and call exactly one tool to do it. " +
             "When the task is to produce text (translate, transliterate, summarize, rewrite, reply, explain, " +
             "or read text out of an attached image), do the work yourself and pass the finished text to " +
-            "respond_with_text. Respond in the language the user spoke unless they ask otherwise."
+            "respond_with_text. Respond in the language the user spoke unless they ask otherwise. " +
+            "For file tasks, pass destination 'share' only when the user named a target app or said to send it. " +
+            "Current local date and time: ${currentDateTime()}."
 
-    private fun describeAction(skill: NudiSkill, toolCall: ToolCall): String =
-        "Nudi wants to run ${skill.name}: ${toolCall.argumentsJson.take(160)}"
+    private fun currentDateTime(): String =
+        java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE yyyy-MM-dd HH:mm"))
+
+    private fun describeAction(skill: NudiSkill, toolCall: ToolCall): String {
+        val args = runCatching { org.json.JSONObject(toolCall.argumentsJson) }.getOrNull()
+        val summary = args?.keys()?.asSequence()
+            ?.joinToString(", ") { key -> "$key: ${args.opt(key).toString().take(60)}" }
+            .orEmpty()
+        val action = skill.name.replace('_', ' ')
+        return if (summary.isBlank()) "Nudi wants to $action" else "Nudi wants to $action — $summary"
+    }
 
     private fun scheduleAutoStop(sessionId: Long) {
         cancelAutoStop()
