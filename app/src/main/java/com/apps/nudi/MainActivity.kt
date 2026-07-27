@@ -89,6 +89,7 @@ import com.apps.nudi.accessibility.NudiAccessibilityService
 import com.apps.nudi.dictation.DictationState
 import com.apps.nudi.overlay.FloatingBubbleState
 import com.apps.nudi.overlay.FloatingBubbleService
+import com.apps.nudi.results.ResultRecord
 import com.apps.nudi.setup.OnboardingStep
 import com.apps.nudi.setup.SetupUiState
 import com.apps.nudi.setup.SetupViewModel
@@ -132,9 +133,11 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val coordinator = remember { AppGraph.dictationCoordinator(context) }
     val setupViewModel: SetupViewModel = viewModel(factory = SetupViewModel.factory(context))
+    val historyStore = remember { AppGraph.resultHistoryStore(context) }
     val setupState by setupViewModel.uiState.collectAsState()
     val dictationState by coordinator.state.collectAsState()
     val bubbleRunning by FloatingBubbleState.running.collectAsState()
+    val recentResults by historyStore.records.collectAsState()
 
     var refreshTick by remember { mutableIntStateOf(0) }
     var apiKey by remember { mutableStateOf("") }
@@ -147,6 +150,7 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshTick += 1
                 setupViewModel.refresh()
+                historyStore.refresh()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -306,6 +310,9 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
                 notificationsGranted = notificationsGranted,
                 allRequiredReady = allRequiredReady,
                 bubbleRunning = bubbleRunning,
+                recentResults = recentResults,
+                onOpenResult = { record -> openResult(context, record) },
+                onShareResult = { record -> shareResult(context, record) },
                 onSelectLanguage = setupViewModel::selectSpeechLanguage,
                 onStart = {
                     if (allRequiredReady) {
@@ -661,6 +668,9 @@ private fun ReadyScreen(
     notificationsGranted: Boolean,
     allRequiredReady: Boolean,
     bubbleRunning: Boolean,
+    recentResults: List<ResultRecord>,
+    onOpenResult: (ResultRecord) -> Unit,
+    onShareResult: (ResultRecord) -> Unit,
     onSelectLanguage: (SpeechLanguage) -> Unit,
     onStart: () -> Unit,
     onStop: () -> Unit,
@@ -722,6 +732,33 @@ private fun ReadyScreen(
                         "Add a Sarvam key in setup for the best Indic language accuracy.",
                         style = MaterialTheme.typography.bodySmall.copy(color = NudiMuted),
                     )
+                }
+            }
+        }
+        if (recentResults.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            DarkCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("Recent results", style = MaterialTheme.typography.labelLarge.copy(color = NudiAccent))
+                    recentResults.take(5).forEach { record ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                record.title,
+                                style = MaterialTheme.typography.bodyMedium.copy(color = NudiText),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                            )
+                            OutlinedNudiButton(label = "Open", onClick = { onOpenResult(record) })
+                            OutlinedNudiButton(label = "Share", onClick = { onShareResult(record) })
+                        }
+                    }
                 }
             }
         }
@@ -1333,6 +1370,39 @@ private fun openOverlaySettings(context: Context) {
         Uri.parse("package:${context.packageName}"),
     )
     context.startActivity(intent)
+}
+
+private fun resultUri(context: Context, record: ResultRecord): Uri =
+    androidx.core.content.FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        java.io.File(record.filePath),
+    )
+
+private fun openResult(context: Context, record: ResultRecord) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(resultUri(context, record), record.mimeType)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            },
+        )
+    }
+}
+
+private fun shareResult(context: Context, record: ResultRecord) {
+    runCatching {
+        context.startActivity(
+            Intent.createChooser(
+                Intent(Intent.ACTION_SEND).apply {
+                    type = record.mimeType
+                    putExtra(Intent.EXTRA_STREAM, resultUri(context, record))
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                },
+                "Share via",
+            ),
+        )
+    }
 }
 
 private fun openSarvamDashboard(context: Context) {

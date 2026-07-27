@@ -9,4 +9,6 @@
     <string name="share_receive_one">Added to Nudi — tap the bubble and say what to do</string>
     <string name="share_receive_many">Added %1$d items to Nudi</string>
     <string name="share_receive_failed">Nudi couldn\'t read that</string>
+    <string name="notification_channel_results">Nudi results</string>
+    <string name="notification_result_ready">Nudi finished your task</string>
 </resources>

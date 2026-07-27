@@ -19,7 +19,14 @@ import com.apps.nudi.settings.AndroidTranscriptionSettingsStore
 import com.apps.nudi.settings.ApiKeyStore
 import com.apps.nudi.settings.OnboardingStore
 import com.apps.nudi.settings.TranscriptionSettingsStore
+import com.apps.nudi.results.AndroidResultHistoryStore
+import com.apps.nudi.results.ResultHistoryStore
 import com.apps.nudi.skills.RespondWithTextSkill
+import com.apps.nudi.skills.files.ConvertImageSkill
+import com.apps.nudi.skills.files.FileDelivery
+import com.apps.nudi.skills.files.ImagesToPdfSkill
+import com.apps.nudi.skills.files.PdfToImagesSkill
+import com.apps.nudi.skills.files.TextToPdfSkill
 import com.apps.nudi.transcription.TranscriptionRouter
 import com.apps.nudi.whisper.WhisperCppTranscriptionClient
 import com.apps.nudi.whisper.WhisperModelManager
@@ -35,6 +42,7 @@ object AppGraph {
     @Volatile private var audioRecorder: AudioRecorder? = null
     @Volatile private var llmClient: LlmClient? = null
     @Volatile private var agentCoordinatorInstance: AgentCoordinator? = null
+    @Volatile private var resultHistoryStore: ResultHistoryStore? = null
 
     fun apiKeyStore(context: Context): ApiKeyStore {
         return keyStore ?: synchronized(this) {
@@ -86,6 +94,13 @@ object AppGraph {
         }
     }
 
+    fun resultHistoryStore(context: Context): ResultHistoryStore {
+        val appContext = context.applicationContext
+        return resultHistoryStore ?: synchronized(this) {
+            resultHistoryStore ?: AndroidResultHistoryStore(appContext).also { resultHistoryStore = it }
+        }
+    }
+
     fun audioRecorder(context: Context): AudioRecorder {
         val appContext = context.applicationContext
         return audioRecorder ?: synchronized(this) {
@@ -120,9 +135,14 @@ object AppGraph {
                 transcriptionRouter = transcriptionRouter(appContext),
                 llmClient = llmClient(appContext),
                 skillRegistry = SkillRegistry(
-                    listOf(
-                        RespondWithTextSkill(appContext, AccessibilityTextInjector()),
-                    ),
+                    buildList {
+                        add(RespondWithTextSkill(appContext, AccessibilityTextInjector()))
+                        val delivery = FileDelivery(appContext, resultHistoryStore(appContext))
+                        add(ConvertImageSkill(delivery))
+                        add(ImagesToPdfSkill(delivery))
+                        add(PdfToImagesSkill(delivery))
+                        add(TextToPdfSkill(delivery))
+                    },
                 ),
                 dictationBusy = {
                     coordinator?.state?.value?.phase in setOf(

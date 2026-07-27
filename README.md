@@ -26,6 +26,7 @@ The name Nudi means "speak" in Kannada.
 - Includes an offline Whisper path wired through `whisper.cpp` and the Android NDK.
 - Registers as a share target and text-selection action: share files, images, links, or selected text to Nudi and it lands in an on-device tray, shown as a count badge on the bubble.
 - Ask Nudi: long-press the bubble (or tap it while the tray has items) and speak a command in any supported language — "translate this to Hindi", "summarize this and put it in the field". Gemini plans the action, an overlay panel shows what was heard and the result, and side-effecting actions will ask for confirmation before running. Requires a Gemini API key; without one Nudi stays dictation-only.
+- File tasks by voice: convert images between formats, combine images into a PDF, split a PDF into page images, or turn text into a PDF. If the request named a target the file goes straight to the share sheet; otherwise it lands in `Downloads/Nudi`, with a result notification and a Recent results list in the app for getting back to it.
 
 ## Permissions
 
