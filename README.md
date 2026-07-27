@@ -16,12 +16,15 @@ The name Nudi means "speak" in Kannada.
 ## What It Does
 
 - Shows a guided onboarding flow for required permissions.
-- Stores the user's Groq API key encrypted on-device.
+- Stores the user's API keys (Groq, Sarvam, Gemini) encrypted on-device.
 - Displays a draggable foreground-service bubble over other apps.
 - Records audio only after the user taps or slides the Nudi bubble.
-- Sends audio to Groq for online transcription when configured.
+- Transcribes online through the selected engine: Sarvam `saaras:v3` (22 Indian languages, code-mixed speech) or Groq Whisper.
+- Offers a speech-language setting (auto-detect plus 11 Indic languages) used by both online engines.
+- Auto-stops Sarvam recordings just before the provider's 30-second per-request cap.
 - Inserts dictated text through Android Accessibility into the focused editable field.
 - Includes an offline Whisper path wired through `whisper.cpp` and the Android NDK.
+- Accepts an optional Google Gemini key during onboarding for upcoming "Ask Nudi" task features (unused in this release).
 
 ## Permissions
 
@@ -32,7 +35,7 @@ Nudi asks for sensitive permissions because it works across apps:
 - Accessibility Service: finds the active editable field and inserts dictated text when requested.
 - `POST_NOTIFICATIONS`: shows the bubble foreground-service notification on Android 13+.
 - `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_MICROPHONE`: keep the bubble service alive while microphone dictation is available.
-- `INTERNET`: calls Groq for transcription and model-related network operations.
+- `INTERNET`: calls the selected transcription provider (Groq or Sarvam) and model-related network operations.
 
 Nudi should not record passively. Recording should start only from explicit user interaction with the bubble.
 
@@ -43,7 +46,7 @@ Nudi should not record passively. Recording should start only from explicit user
 - Android SDK 36.
 - Android NDK and CMake for the native Whisper build.
 - A physical Android device or emulator.
-- A Groq API key for online transcription testing.
+- A Groq or Sarvam API key for online transcription testing.
 
 ## Build
 
@@ -103,7 +106,7 @@ adb shell am start -n com.apps.nudi/.MainActivity
 1. Launch the app after clearing `com.apps.nudi` data.
 2. Confirm the first onboarding screen says `Nudi` and shows the `Get started` button.
 3. Step through onboarding and grant microphone, overlay, notification, and accessibility permissions.
-4. Add or test a Groq API key if online transcription is being verified.
+4. Add or test a Groq API key if online transcription is being verified; the Sarvam and Gemini key steps can be skipped or filled in.
 5. Confirm the main screen shows `Nudi is ready.` after setup is complete.
 6. Start the floating bubble, switch to another app with a text field, dictate, and confirm text insertion.
 
@@ -116,6 +119,8 @@ adb shell am start -n com.apps.nudi/.MainActivity
 - `app/src/main/java/com/apps/nudi/accessibility/`: Accessibility Service and focused-field insertion bridge.
 - `app/src/main/java/com/apps/nudi/settings/`: encrypted API key storage, onboarding state, and transcription settings.
 - `app/src/main/java/com/apps/nudi/groq/`: Groq API client and online transcription provider.
+- `app/src/main/java/com/apps/nudi/sarvam/`: Sarvam API client and Indic-language transcription provider.
+- `app/src/main/java/com/apps/nudi/transcription/`: provider interfaces, engine/language models, and the router.
 - `app/src/main/java/com/apps/nudi/whisper/`: offline Whisper models and native transcription wrapper.
 - `app/src/main/cpp/`: JNI/CMake bridge for `whisper.cpp`, building `libnudi_whisper.so`.
 - `third_party/whisper.cpp/`: native Whisper dependency.

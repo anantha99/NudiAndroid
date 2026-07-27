@@ -6,6 +6,8 @@ import com.apps.nudi.audio.PcmAudioRecorder
 import com.apps.nudi.dictation.DictationCoordinator
 import com.apps.nudi.groq.GroqClient
 import com.apps.nudi.groq.GroqTranscriptionClient
+import com.apps.nudi.sarvam.SarvamClient
+import com.apps.nudi.sarvam.SarvamTranscriptionClient
 import com.apps.nudi.settings.AndroidApiKeyStore
 import com.apps.nudi.settings.AndroidOnboardingStore
 import com.apps.nudi.settings.AndroidTranscriptionSettingsStore
@@ -56,8 +58,14 @@ object AppGraph {
             transcriptionRouter ?: TranscriptionRouter(
                 settingsStore = transcriptionSettingsStore(appContext),
                 apiKeyStore = apiKeyStore(appContext),
-                onlineProvider = GroqTranscriptionClient(
+                sarvamProvider = SarvamTranscriptionClient(
                     apiKeyStore = apiKeyStore(appContext),
+                    settingsStore = transcriptionSettingsStore(appContext),
+                    sarvamClient = SarvamClient(),
+                ),
+                groqProvider = GroqTranscriptionClient(
+                    apiKeyStore = apiKeyStore(appContext),
+                    settingsStore = transcriptionSettingsStore(appContext),
                     groqClient = GroqClient(),
                 ),
                 offlineProvider = WhisperCppTranscriptionClient(

@@ -45,7 +45,19 @@ class GroqClientTest {
         assertTrue(body.contains("name=\"response_format\""))
         assertTrue(body.contains(GroqConfig.RESPONSE_FORMAT))
         assertTrue(body.contains("name=\"temperature\""))
+        // Default language is now auto-detect, so no language field is sent.
+        assertTrue(!body.contains("name=\"language\""))
+    }
+
+    @Test
+    fun transcribeWav_sendsLanguageWhenProvided() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"text":"hello"}"""))
+
+        client.transcribeWav(byteArrayOf(1, 2, 3), "gsk_test", language = "kn")
+
+        val body = server.takeRequest().body.readUtf8()
         assertTrue(body.contains("name=\"language\""))
+        assertTrue(body.contains("kn"))
     }
 
     @Test

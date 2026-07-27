@@ -70,38 +70,38 @@
 <body>
   <main>
     <h1>Nudi Privacy Policy</h1>
-    <p class="updated">Last updated: June 30, 2026</p>
+    <p class="updated">Last updated: July 27, 2026</p>
 
     <p>
       Nudi is a floating dictation button for Android. This policy explains what data Nudi handles when you use the app.
     </p>
 
     <section class="summary" aria-label="Privacy summary">
-      <p><strong>Short version:</strong> recording starts only after you use the Nudi bubble. Nudi sends the audio you choose to record to Groq for transcription using the Groq API key you provide. Your Groq API key is stored encrypted on your device. Nudi uses Android Accessibility only to insert dictated text into the active text field at your request.</p>
+      <p><strong>Short version:</strong> recording starts only after you use the Nudi bubble. Nudi sends the audio you choose to record to the speech-to-text provider you configure — Groq or Sarvam — using the API key you provide. Your API keys are stored encrypted on your device. Nudi uses Android Accessibility only to insert dictated text into the active text field at your request.</p>
     </section>
 
     <h2>Data Nudi Handles</h2>
     <ul>
-      <li><strong>Audio recordings:</strong> Nudi records audio only after you start dictation from the floating bubble. When you stop dictation, the recorded audio is sent to Groq for speech-to-text transcription.</li>
-      <li><strong>Groq API key:</strong> You provide your own Groq API key. Nudi stores the key encrypted on your device and sends it to Groq as authorization for key validation and transcription requests.</li>
-      <li><strong>Transcripts:</strong> Groq returns transcribed text to Nudi so the app can insert it into the active text field. Nudi does not keep a transcript history.</li>
+      <li><strong>Audio recordings:</strong> Nudi records audio only after you start dictation from the floating bubble. When you stop dictation, the recorded audio is sent to the speech-to-text provider you selected — Groq or Sarvam — for transcription.</li>
+      <li><strong>API keys:</strong> You provide your own API keys (Groq, Sarvam, and optionally Google Gemini for upcoming task features). Nudi stores each key encrypted on your device and sends it only to that provider as authorization for its requests. A saved Gemini key is not used for anything in the current release.</li>
+      <li><strong>Transcripts:</strong> The transcription provider returns transcribed text to Nudi so the app can insert it into the active text field. Nudi does not keep a transcript history.</li>
       <li><strong>Setup state and settings:</strong> Nudi stores local setup state and transcription settings on your device so onboarding and app preferences work correctly.</li>
     </ul>
 
     <h2>How Audio Is Processed</h2>
     <p>
-      Nudi does not record passively. Recording starts only when you tap or slide the Nudi bubble to begin dictation. After you finish speaking, Nudi sends that recording directly to Groq for transcription. Audio does not pass through a Nudi server.
+      Nudi does not record passively. Recording starts only when you tap or slide the Nudi bubble to begin dictation. After you finish speaking, Nudi sends that recording directly to the transcription provider you selected. Audio does not pass through a Nudi server. When Sarvam is the selected provider, recordings are limited to about 30 seconds per request.
     </p>
     <p>
-      Groq's handling of audio and API requests is governed by Groq's own terms and privacy policy. You can review Groq's privacy policy at <a href="https://groq.com/privacy-policy/">https://groq.com/privacy-policy/</a>.
+      Each provider's handling of audio and API requests is governed by that provider's own terms and privacy policy: Groq at <a href="https://groq.com/privacy-policy/">https://groq.com/privacy-policy/</a>, Sarvam at <a href="https://www.sarvam.ai/privacy-policy">https://www.sarvam.ai/privacy-policy</a>.
     </p>
 
     <h2>How Nudi Uses Permissions</h2>
     <ul>
       <li><strong>Microphone:</strong> records speech after you start dictation.</li>
-      <li><strong>Internet:</strong> sends recorded audio and API authorization to Groq for transcription and key validation.</li>
+      <li><strong>Internet:</strong> sends recorded audio and API authorization to your selected transcription provider (Groq or Sarvam) for transcription and key validation.</li>
       <li><strong>Display over other apps:</strong> shows the floating dictation bubble while you use other apps.</li>
-      <li><strong>Accessibility:</strong> identifies editable text fields and inserts the returned transcript when you ask Nudi to dictate. Nudi does not send screen content to Groq.</li>
+      <li><strong>Accessibility:</strong> identifies editable text fields and inserts the returned transcript when you ask Nudi to dictate. Nudi does not send screen content to any provider.</li>
       <li><strong>Foreground service and notifications:</strong> keep the dictation bubble running and show Android's visible service notification while the bubble is active.</li>
     </ul>
 
@@ -117,14 +117,14 @@
       <li>Nudi does not sell your data.</li>
       <li>Nudi does not share your data for advertising.</li>
       <li>Nudi does not include advertising or analytics SDKs in this release.</li>
-      <li>Nudi does not upload screen content to Groq.</li>
+      <li>Nudi does not upload screen content to any provider.</li>
     </ul>
 
     <h2>Your Controls</h2>
     <ul>
       <li>You can stop recording by tapping the Nudi bubble again.</li>
       <li>You can stop the floating bubble from Nudi or from Android's notification.</li>
-      <li>You can clear Nudi app data in Android Settings to remove the saved Groq API key, setup state, and saved settings.</li>
+      <li>You can clear Nudi app data in Android Settings to remove all saved API keys, setup state, and saved settings.</li>
       <li>You can revoke microphone, notification, display-over-apps, and Accessibility permissions in Android Settings.</li>
       <li>You can uninstall Nudi from Android Settings if you no longer want to use the app.</li>
     </ul>

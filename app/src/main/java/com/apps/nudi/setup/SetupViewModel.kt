@@ -8,8 +8,11 @@ import com.apps.nudi.AppGraph
 import com.apps.nudi.groq.GroqClient
 import com.apps.nudi.groq.KeyValidationResult
 import com.apps.nudi.settings.ApiKeyStore
+import com.apps.nudi.settings.ApiProvider
 import com.apps.nudi.settings.OnboardingStore
 import com.apps.nudi.settings.TranscriptionSettingsStore
+import com.apps.nudi.transcription.SpeechLanguage
+import com.apps.nudi.transcription.SttEngine
 import com.apps.nudi.transcription.TranscriptionMode
 import com.apps.nudi.transcription.TranscriptionRouter
 import com.apps.nudi.whisper.WhisperModel
@@ -41,9 +44,10 @@ class SetupViewModel(
         refresh()
     }
 
-    fun ensureOnlineMode() {
-        if (settingsStore.getMode() != TranscriptionMode.Online) {
-            settingsStore.saveMode(TranscriptionMode.Online)
+    /** Persists the router's current default so the choice survives later key changes. */
+    fun ensureEngineSelected() {
+        if (settingsStore.getEngine() == null) {
+            settingsStore.saveEngine(transcriptionRouter.selectedEngine())
             refresh()
         }
     }
@@ -53,9 +57,25 @@ class SetupViewModel(
         refresh()
     }
 
+    fun selectSpeechLanguage(language: SpeechLanguage) {
+        settingsStore.saveSpeechLanguage(language)
+        refresh()
+    }
+
     fun saveApiKey(key: String) {
-        apiKeyStore.saveApiKey(key)
-        settingsStore.saveMode(TranscriptionMode.Online)
+        apiKeyStore.saveKey(ApiProvider.Groq, key)
+        settingsStore.saveEngine(SttEngine.Groq)
+        refresh()
+    }
+
+    fun saveSarvamKey(key: String) {
+        apiKeyStore.saveKey(ApiProvider.Sarvam, key)
+        settingsStore.saveEngine(SttEngine.Sarvam)
+        refresh()
+    }
+
+    fun saveGeminiKey(key: String) {
+        apiKeyStore.saveKey(ApiProvider.Gemini, key)
         refresh()
     }
 
@@ -145,7 +165,7 @@ class SetupViewModel(
     }
 
     fun validateApiKey(candidate: String) {
-        val key = candidate.ifBlank { apiKeyStore.getApiKey().orEmpty() }
+        val key = candidate.ifBlank { apiKeyStore.getKey(ApiProvider.Groq).orEmpty() }
         viewModelScope.launch {
             mutableUiState.value = mutableUiState.value.copy(isTestingKey = true, apiKeyStatusMessage = "Testing key...")
             val message = when (val result = groqClient.validateApiKey(key)) {
@@ -163,11 +183,18 @@ class SetupViewModel(
         val selectedModel = settingsStore.getOfflineModel()
         val modelFile = modelManager.modelFile(selectedModel)
         val readiness = transcriptionRouter.readiness()
-        val apiKey = apiKeyStore.getApiKey()
+        val groqKey = apiKeyStore.getKey(ApiProvider.Groq)
+        val sarvamKey = apiKeyStore.getKey(ApiProvider.Sarvam)
+        val geminiKey = apiKeyStore.getKey(ApiProvider.Gemini)
         return SetupUiState(
             selectedMode = transcriptionRouter.selectedMode(),
-            hasApiKey = !apiKey.isNullOrBlank(),
-            apiKeyStatusMessage = apiKeyStore.getMaskedKey()?.let { "Saved: $it" } ?: "No key saved",
+            hasApiKey = !groqKey.isNullOrBlank(),
+            apiKeyStatusMessage = apiKeyStore.maskedKey(ApiProvider.Groq)?.let { "Saved: $it" } ?: "No key saved",
+            hasSarvamKey = !sarvamKey.isNullOrBlank(),
+            sarvamKeyStatusMessage = apiKeyStore.maskedKey(ApiProvider.Sarvam)?.let { "Saved: $it" } ?: "No key saved",
+            hasGeminiKey = !geminiKey.isNullOrBlank(),
+            geminiKeyStatusMessage = apiKeyStore.maskedKey(ApiProvider.Gemini)?.let { "Saved: $it" } ?: "No key saved",
+            speechLanguage = settingsStore.getSpeechLanguage(),
             providerReady = readiness.ready,
             providerMessage = readiness.message,
             offlineModel = selectedModel,
@@ -184,7 +211,12 @@ class SetupViewModel(
         val completed = onboardingStore.isCompleted()
         return buildState().copy(
             onboardingCompleted = completed,
-            currentStep = if (completed) OnboardingStep.AllSet else OnboardingStep.Welcome,
+            currentStep = when {
+                completed -> OnboardingStep.AllSet
+                // A version-1 install already granted everything else; only show what's new.
+                onboardingStore.completedVersion() >= 1 -> OnboardingStep.SarvamKey
+                else -> OnboardingStep.Welcome
+            },
         )
     }
 
@@ -212,7 +244,7 @@ class SetupViewModel(
                 overlayGranted = overlayGranted,
                 accessibilityEnabled = accessibilityEnabled,
                 notificationsGranted = notificationsGranted,
-                hasApiKey = state.hasApiKey,
+                hasApiKey = state.hasApiKey || state.hasSarvamKey,
             ),
         )
     }

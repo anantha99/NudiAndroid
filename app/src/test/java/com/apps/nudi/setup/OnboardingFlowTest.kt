@@ -30,7 +30,9 @@ class OnboardingFlowTest {
         assertEquals(OnboardingStep.AccessibilityService, OnboardingStep.Overlay.nextStep())
         assertEquals(OnboardingStep.Notifications, OnboardingStep.AccessibilityService.nextStep())
         assertEquals(OnboardingStep.GroqKey, OnboardingStep.Notifications.nextStep())
-        assertEquals(OnboardingStep.AllSet, OnboardingStep.GroqKey.nextStep())
+        assertEquals(OnboardingStep.SarvamKey, OnboardingStep.GroqKey.nextStep())
+        assertEquals(OnboardingStep.GeminiKey, OnboardingStep.SarvamKey.nextStep())
+        assertEquals(OnboardingStep.AllSet, OnboardingStep.GeminiKey.nextStep())
         assertEquals(OnboardingStep.AllSet, OnboardingStep.AllSet.nextStep())
     }
 

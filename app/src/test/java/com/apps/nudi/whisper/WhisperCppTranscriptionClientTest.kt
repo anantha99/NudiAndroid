@@ -57,6 +57,10 @@ class WhisperCppTranscriptionClientTest {
     private class FakeSettingsStore : TranscriptionSettingsStore {
         override fun getMode(): TranscriptionMode? = TranscriptionMode.Offline
         override fun saveMode(mode: TranscriptionMode) = Unit
+        override fun getEngine(): com.apps.nudi.transcription.SttEngine? = com.apps.nudi.transcription.SttEngine.OfflineWhisper
+        override fun saveEngine(engine: com.apps.nudi.transcription.SttEngine) = Unit
+        override fun getSpeechLanguage(): com.apps.nudi.transcription.SpeechLanguage = com.apps.nudi.transcription.SpeechLanguage.Auto
+        override fun saveSpeechLanguage(language: com.apps.nudi.transcription.SpeechLanguage) = Unit
         override fun getOfflineModel(): WhisperModel = WhisperModel.SmallEnglish
         override fun saveOfflineModel(model: WhisperModel) = Unit
     }

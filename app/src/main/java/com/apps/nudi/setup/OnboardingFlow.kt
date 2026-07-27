@@ -5,6 +5,7 @@ data class SetupRequirements(
     val overlayGranted: Boolean,
     val accessibilityEnabled: Boolean,
     val notificationsGranted: Boolean,
+    /** True when any online STT key (Groq or Sarvam) is saved. */
     val hasApiKey: Boolean,
 )
 
@@ -27,6 +28,8 @@ fun OnboardingStep.nextStep(): OnboardingStep = when (this) {
     OnboardingStep.Overlay -> OnboardingStep.AccessibilityService
     OnboardingStep.AccessibilityService -> OnboardingStep.Notifications
     OnboardingStep.Notifications -> OnboardingStep.GroqKey
-    OnboardingStep.GroqKey -> OnboardingStep.AllSet
+    OnboardingStep.GroqKey -> OnboardingStep.SarvamKey
+    OnboardingStep.SarvamKey -> OnboardingStep.GeminiKey
+    OnboardingStep.GeminiKey -> OnboardingStep.AllSet
     OnboardingStep.AllSet -> OnboardingStep.AllSet
 }

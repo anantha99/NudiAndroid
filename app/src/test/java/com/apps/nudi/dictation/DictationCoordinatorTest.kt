@@ -3,8 +3,11 @@ package com.apps.nudi.dictation
 import com.apps.nudi.audio.AudioRecorder
 import com.apps.nudi.audio.RecordedAudio
 import com.apps.nudi.settings.ApiKeyStore
+import com.apps.nudi.settings.ApiProvider
 import com.apps.nudi.settings.TranscriptionSettingsStore
 import com.apps.nudi.transcription.ProviderReadiness
+import com.apps.nudi.transcription.SpeechLanguage
+import com.apps.nudi.transcription.SttEngine
 import com.apps.nudi.transcription.TranscriptionMode
 import com.apps.nudi.transcription.TranscriptionProvider
 import com.apps.nudi.transcription.TranscriptionRequest
@@ -180,7 +183,8 @@ class DictationCoordinatorTest {
             transcriptionRouter = TranscriptionRouter(
                 settingsStore = settingsStore,
                 apiKeyStore = FakeApiKeyStore("gsk_test"),
-                onlineProvider = FakeTranscriptionProvider(TranscriptionMode.Online, "online transcript"),
+                sarvamProvider = FakeTranscriptionProvider(TranscriptionMode.Online, "sarvam transcript"),
+                groqProvider = FakeTranscriptionProvider(TranscriptionMode.Online, "online transcript"),
                 offlineProvider = FakeTranscriptionProvider(TranscriptionMode.Offline, "offline transcript"),
             ),
             textInjector = FakeTextInjector(TextInjectionResult(TextInjectionOutcome.InsertedWithSetText, "Inserted")),
@@ -194,6 +198,36 @@ class DictationCoordinatorTest {
 
         assertEquals(DictationPhase.Success, coordinator.state.value.phase)
         assertEquals("offline transcript", coordinator.state.value.transcript)
+    }
+
+    @Test
+    fun startRecording_autoStopsAtProviderCapKeepingAudio() = runTest {
+        val coordinator = coordinator(
+            onlineProvider = FakeTranscriptionProvider(TranscriptionMode.Online, "capped transcript", maxRecordingSeconds = 29),
+        )
+
+        coordinator.startRecording()
+        assertEquals(DictationPhase.Recording, coordinator.state.value.phase)
+
+        advanceTimeBy(29_000L)
+        runCurrent()
+
+        assertEquals(DictationPhase.Success, coordinator.state.value.phase)
+        assertEquals("capped transcript", coordinator.state.value.transcript)
+    }
+
+    @Test
+    fun startRecording_noAutoStopWithoutProviderCap() = runTest {
+        val coordinator = coordinator(
+            onlineProvider = FakeTranscriptionProvider(TranscriptionMode.Online, "hello"),
+        )
+
+        coordinator.startRecording()
+        advanceTimeBy(120_000L)
+        runCurrent()
+
+        assertEquals(DictationPhase.Recording, coordinator.state.value.phase)
+        coordinator.cancelRecording()
     }
 
     private fun kotlinx.coroutines.test.TestScope.coordinator(
@@ -210,7 +244,8 @@ class DictationCoordinatorTest {
             transcriptionRouter = TranscriptionRouter(
                 settingsStore = settingsStore,
                 apiKeyStore = keyStore,
-                onlineProvider = onlineProvider,
+                sarvamProvider = FakeTranscriptionProvider(TranscriptionMode.Online, "sarvam"),
+                groqProvider = onlineProvider,
                 offlineProvider = offlineProvider,
             ),
             textInjector = injector,
@@ -219,10 +254,10 @@ class DictationCoordinatorTest {
     }
 
     private class FakeApiKeyStore(private val key: String?) : ApiKeyStore {
-        override fun getApiKey(): String? = key
-        override fun saveApiKey(key: String) = Unit
-        override fun clearApiKey() = Unit
-        override fun getMaskedKey(): String? = key
+        override fun getKey(provider: ApiProvider): String? = if (provider == ApiProvider.Groq) key else null
+        override fun saveKey(provider: ApiProvider, key: String) = Unit
+        override fun clearKey(provider: ApiProvider) = Unit
+        override fun maskedKey(provider: ApiProvider): String? = getKey(provider)
     }
 
     private class FakeTranscriptionSettingsStore(
@@ -233,6 +268,10 @@ class DictationCoordinatorTest {
         override fun saveMode(mode: TranscriptionMode) {
             this.mode = mode
         }
+        override fun getEngine(): SttEngine? = null
+        override fun saveEngine(engine: SttEngine) = Unit
+        override fun getSpeechLanguage(): SpeechLanguage = SpeechLanguage.Auto
+        override fun saveSpeechLanguage(language: SpeechLanguage) = Unit
         override fun getOfflineModel(): WhisperModel = offlineModel
         override fun saveOfflineModel(model: WhisperModel) {
             offlineModel = model
@@ -261,6 +300,7 @@ class DictationCoordinatorTest {
         override val mode: TranscriptionMode,
         private val text: String,
         private val readiness: ProviderReadiness = ProviderReadiness.Ready,
+        override val maxRecordingSeconds: Int? = null,
     ) : TranscriptionProvider {
         override fun readiness(): ProviderReadiness = readiness
         override suspend fun transcribe(request: TranscriptionRequest): TranscriptionResult =

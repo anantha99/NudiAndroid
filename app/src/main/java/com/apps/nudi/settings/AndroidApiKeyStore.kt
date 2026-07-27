@@ -19,29 +19,36 @@ class AndroidApiKeyStore(context: Context) : ApiKeyStore {
         )
     }
 
-    override fun getApiKey(): String? = prefs.getString(KEY_GROQ_API_KEY, null)?.takeIf { it.isNotBlank() }
+    override fun getKey(provider: ApiProvider): String? =
+        prefs.getString(prefKey(provider), null)?.takeIf { it.isNotBlank() }
 
-    override fun saveApiKey(key: String) {
+    override fun saveKey(provider: ApiProvider, key: String) {
         val trimmed = key.trim()
         if (trimmed.isBlank()) {
-            clearApiKey()
+            clearKey(provider)
             return
         }
-        prefs.edit().putString(KEY_GROQ_API_KEY, trimmed).apply()
+        prefs.edit().putString(prefKey(provider), trimmed).apply()
     }
 
-    override fun clearApiKey() {
-        prefs.edit().remove(KEY_GROQ_API_KEY).apply()
+    override fun clearKey(provider: ApiProvider) {
+        prefs.edit().remove(prefKey(provider)).apply()
     }
 
-    override fun getMaskedKey(): String? {
-        val key = getApiKey() ?: return null
+    override fun maskedKey(provider: ApiProvider): String? {
+        val key = getKey(provider) ?: return null
         val prefix = if (key.startsWith("gsk_")) "gsk_" else key.take(4)
         return "$prefix••••${key.takeLast(4)}"
     }
 
+    // Groq keeps the pre-multi-provider preference name so existing installs keep their key.
+    private fun prefKey(provider: ApiProvider): String = when (provider) {
+        ApiProvider.Groq -> "groq_api_key"
+        ApiProvider.Sarvam -> "sarvam_api_key"
+        ApiProvider.Gemini -> "gemini_api_key"
+    }
+
     private companion object {
         const val PREFS_NAME = "nudi_secure_prefs"
-        const val KEY_GROQ_API_KEY = "groq_api_key"
     }
 }

@@ -1,6 +1,8 @@
 package com.apps.nudi.groq
 
 import com.apps.nudi.settings.ApiKeyStore
+import com.apps.nudi.settings.ApiProvider
+import com.apps.nudi.settings.TranscriptionSettingsStore
 import com.apps.nudi.transcription.ProviderReadiness
 import com.apps.nudi.transcription.TranscriptionErrorKind
 import com.apps.nudi.transcription.TranscriptionException
@@ -11,12 +13,13 @@ import com.apps.nudi.transcription.TranscriptionResult
 
 class GroqTranscriptionClient(
     private val apiKeyStore: ApiKeyStore,
+    private val settingsStore: TranscriptionSettingsStore,
     private val groqClient: GroqClient = GroqClient(),
 ) : TranscriptionProvider {
     override val mode: TranscriptionMode = TranscriptionMode.Online
 
     override fun readiness(): ProviderReadiness {
-        return if (apiKeyStore.getApiKey().isNullOrBlank()) {
+        return if (apiKeyStore.getKey(ApiProvider.Groq).isNullOrBlank()) {
             ProviderReadiness.NotReady(
                 message = "Add a Groq API key first",
                 kind = TranscriptionErrorKind.NoKey,
@@ -27,10 +30,14 @@ class GroqTranscriptionClient(
     }
 
     override suspend fun transcribe(request: TranscriptionRequest): TranscriptionResult {
-        val key = apiKeyStore.getApiKey()
+        val key = apiKeyStore.getKey(ApiProvider.Groq)
             ?: throw TranscriptionException(TranscriptionErrorKind.NoKey, "Add a Groq API key first")
         try {
-            val result = groqClient.transcribeWav(request.audio.wavBytes, key)
+            val result = groqClient.transcribeWav(
+                wavBytes = request.audio.wavBytes,
+                apiKey = key,
+                language = settingsStore.getSpeechLanguage().whisperCode ?: "auto",
+            )
             return TranscriptionResult(text = result.text, durationSeconds = result.durationSeconds)
         } catch (error: GroqException) {
             throw error.toTranscriptionException()

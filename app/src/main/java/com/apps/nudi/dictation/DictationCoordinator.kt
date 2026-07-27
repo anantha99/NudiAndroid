@@ -28,6 +28,7 @@ class DictationCoordinator(
     private var activeTranscriptionJob: Job? = null
     private var activeProvider: TranscriptionProvider? = null
     private var successResetJob: Job? = null
+    private var autoStopJob: Job? = null
 
     fun toggleRecording() {
         when (mutableState.value.phase) {
@@ -61,6 +62,7 @@ class DictationCoordinator(
                 phase = DictationPhase.Recording,
                 message = "Recording... tap again to stop",
             )
+            scheduleAutoStop(provider, currentSessionId)
         } catch (error: Exception) {
             mutableState.value = DictationState(
                 phase = DictationPhase.Error,
@@ -71,6 +73,7 @@ class DictationCoordinator(
 
     fun stopAndTranscribe() {
         if (mutableState.value.phase != DictationPhase.Recording) return
+        cancelAutoStop()
         val sessionId = currentSessionId
         activeTranscriptionJob = scope.launch {
             mutableState.value = DictationState(
@@ -130,6 +133,7 @@ class DictationCoordinator(
 
     fun cancelTranscription() {
         currentSessionId += 1
+        cancelAutoStop()
         cancelSuccessReset()
         activeProvider?.cancel()
         activeProvider = null
@@ -140,6 +144,7 @@ class DictationCoordinator(
 
     fun cancelRecording() {
         currentSessionId += 1
+        cancelAutoStop()
         cancelSuccessReset()
         activeProvider?.cancel()
         activeProvider = null
@@ -147,6 +152,23 @@ class DictationCoordinator(
         activeTranscriptionJob = null
         audioRecorder.cancel()
         mutableState.value = DictationState()
+    }
+
+    /** Providers with a per-request duration cap (Sarvam: 30 s) get stopped just before it, keeping the audio. */
+    private fun scheduleAutoStop(provider: TranscriptionProvider, sessionId: Long) {
+        cancelAutoStop()
+        val maxSeconds = provider.maxRecordingSeconds ?: return
+        autoStopJob = scope.launch {
+            delay(maxSeconds * 1000L)
+            if (sessionId == currentSessionId && mutableState.value.phase == DictationPhase.Recording) {
+                stopAndTranscribe()
+            }
+        }
+    }
+
+    private fun cancelAutoStop() {
+        autoStopJob?.cancel()
+        autoStopJob = null
     }
 
     private fun scheduleSuccessReset(sessionId: Long) {

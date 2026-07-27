@@ -5,7 +5,9 @@ import android.content.Context
 class AndroidOnboardingStore(context: Context) : OnboardingStore {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    override fun isCompleted(): Boolean = prefs.getInt(KEY_COMPLETED_VERSION, 0) >= OnboardingStore.CURRENT_VERSION
+    override fun isCompleted(): Boolean = completedVersion() >= OnboardingStore.CURRENT_VERSION
+
+    override fun completedVersion(): Int = prefs.getInt(KEY_COMPLETED_VERSION, 0)
 
     override fun setCompleted(completed: Boolean) {
         prefs.edit().apply {

@@ -42,6 +42,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -90,6 +92,7 @@ import com.apps.nudi.overlay.FloatingBubbleService
 import com.apps.nudi.setup.OnboardingStep
 import com.apps.nudi.setup.SetupUiState
 import com.apps.nudi.setup.SetupViewModel
+import com.apps.nudi.transcription.SpeechLanguage
 import com.apps.nudi.ui.theme.NudiTheme
 import kotlin.math.roundToInt
 
@@ -135,6 +138,8 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
 
     var refreshTick by remember { mutableIntStateOf(0) }
     var apiKey by remember { mutableStateOf("") }
+    var sarvamKey by remember { mutableStateOf("") }
+    var geminiKey by remember { mutableStateOf("") }
     var notificationRequestAttempted by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
@@ -194,7 +199,8 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    val allRequiredReady = micGranted && overlayGranted && accessibilityEnabled && setupState.hasApiKey
+    val allRequiredReady = micGranted && overlayGranted && accessibilityEnabled &&
+        (setupState.hasApiKey || setupState.hasSarvamKey)
 
     Box(
         modifier = modifier
@@ -258,12 +264,38 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
                         setupViewModel.saveApiKey(apiKey)
                         apiKey = ""
                     } else {
-                        setupViewModel.ensureOnlineMode()
+                        setupViewModel.ensureEngineSelected()
                     }
                     continueAfterRequirement()
                 },
                 onTest = { setupViewModel.validateApiKey(apiKey) },
                 onOpenGroq = { openGroqConsole(context) },
+            )
+            OnboardingStep.SarvamKey -> SarvamKeyScreen(
+                setupState = setupState,
+                apiKey = sarvamKey,
+                onApiKeyChange = { sarvamKey = it },
+                onSave = {
+                    if (sarvamKey.isNotBlank()) {
+                        setupViewModel.saveSarvamKey(sarvamKey)
+                        sarvamKey = ""
+                    }
+                    setupViewModel.advanceOnboarding()
+                },
+                onOpenSarvam = { openSarvamDashboard(context) },
+            )
+            OnboardingStep.GeminiKey -> GeminiKeyScreen(
+                setupState = setupState,
+                apiKey = geminiKey,
+                onApiKeyChange = { geminiKey = it },
+                onSave = {
+                    if (geminiKey.isNotBlank()) {
+                        setupViewModel.saveGeminiKey(geminiKey)
+                        geminiKey = ""
+                    }
+                    setupViewModel.advanceOnboarding()
+                },
+                onOpenGemini = { openGeminiConsole(context) },
             )
             OnboardingStep.AllSet -> ReadyScreen(
                 setupState = setupState,
@@ -274,9 +306,10 @@ private fun NudiSetupScreen(modifier: Modifier = Modifier) {
                 notificationsGranted = notificationsGranted,
                 allRequiredReady = allRequiredReady,
                 bubbleRunning = bubbleRunning,
+                onSelectLanguage = setupViewModel::selectSpeechLanguage,
                 onStart = {
                     if (allRequiredReady) {
-                        setupViewModel.ensureOnlineMode()
+                        setupViewModel.ensureEngineSelected()
                         setupViewModel.completeOnboarding()
                         startBubbleService(context)
                         FloatingBubbleState.markRunning(true)
@@ -446,9 +479,9 @@ private fun GroqKeyScreen(
     OnboardingFrame(
         step = OnboardingStep.GroqKey,
         title = "The engine.",
-        body = "Nudi uses Groq's lightning-fast inference. Enter your API key below to connect transcription.",
-        primaryLabel = "Save & continue",
-        primaryEnabled = apiKey.isNotBlank() || setupState.hasApiKey,
+        body = "Nudi uses Groq's lightning-fast inference. Enter your API key below to connect transcription, or skip if you'll use Sarvam on the next step.",
+        primaryLabel = if (apiKey.isNotBlank() || setupState.hasApiKey) "Save & continue" else "Skip for now",
+        primaryEnabled = true,
         onPrimary = onSave,
         status = setupState.apiKeyStatusMessage,
     ) {
@@ -507,6 +540,118 @@ private fun GroqKeyScreen(
 }
 
 @Composable
+private fun ProviderKeyField(
+    label: String,
+    placeholder: String,
+    apiKey: String,
+    onApiKeyChange: (String) -> Unit,
+) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium.copy(
+            color = NudiMuted,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.2.sp,
+        ),
+    )
+    OutlinedTextField(
+        value = apiKey,
+        onValueChange = onApiKeyChange,
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = { Text(placeholder, color = NudiSubtle) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Password,
+        ),
+        textStyle = TextStyle(
+            color = NudiText,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 14.sp,
+            letterSpacing = 1.sp,
+        ),
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = NudiAccent,
+            unfocusedBorderColor = NudiBorderStrong,
+            cursorColor = NudiAccent,
+            focusedContainerColor = NudiSurfaceRaised,
+            unfocusedContainerColor = NudiSurfaceRaised,
+        ),
+    )
+}
+
+@Composable
+private fun SarvamKeyScreen(
+    setupState: SetupUiState,
+    apiKey: String,
+    onApiKeyChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onOpenSarvam: () -> Unit,
+) {
+    OnboardingFrame(
+        step = OnboardingStep.SarvamKey,
+        title = "Speak your language.",
+        body = "Sarvam's saaras model transcribes 22 Indian languages and code-mixed speech. Add a key to dictate in Kannada, Hindi, Tamil and more — or skip to use Groq only.",
+        primaryLabel = if (apiKey.isNotBlank() || setupState.hasSarvamKey) "Save & continue" else "Skip for now",
+        primaryEnabled = true,
+        onPrimary = onSave,
+        status = setupState.sarvamKeyStatusMessage,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            ProviderKeyField(
+                label = "Sarvam API Key",
+                placeholder = "Paste your key",
+                apiKey = apiKey,
+                onApiKeyChange = onApiKeyChange,
+            )
+            OutlinedNudiButton(
+                label = "Get key at dashboard.sarvam.ai",
+                onClick = onOpenSarvam,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            FinePrint("Your key is stored encrypted on this device and used only to call Sarvam.")
+        }
+    }
+}
+
+@Composable
+private fun GeminiKeyScreen(
+    setupState: SetupUiState,
+    apiKey: String,
+    onApiKeyChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onOpenGemini: () -> Unit,
+) {
+    OnboardingFrame(
+        step = OnboardingStep.GeminiKey,
+        title = "The brain.",
+        body = "A Google Gemini key powers upcoming Ask Nudi tasks: long-press the bubble, say what you want done. Optional today — dictation works without it.",
+        primaryLabel = if (apiKey.isNotBlank() || setupState.hasGeminiKey) "Save & continue" else "Skip for now",
+        primaryEnabled = true,
+        onPrimary = onSave,
+        status = setupState.geminiKeyStatusMessage,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            ProviderKeyField(
+                label = "Gemini API Key",
+                placeholder = "AIza...",
+                apiKey = apiKey,
+                onApiKeyChange = onApiKeyChange,
+            )
+            OutlinedNudiButton(
+                label = "Get key at aistudio.google.com",
+                onClick = onOpenGemini,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            FinePrint("Your key is stored encrypted on this device and used only to call Gemini.")
+        }
+    }
+}
+
+@Composable
 private fun ReadyScreen(
     setupState: SetupUiState,
     dictationState: DictationState,
@@ -516,6 +661,7 @@ private fun ReadyScreen(
     notificationsGranted: Boolean,
     allRequiredReady: Boolean,
     bubbleRunning: Boolean,
+    onSelectLanguage: (SpeechLanguage) -> Unit,
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
@@ -535,11 +681,48 @@ private fun ReadyScreen(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ChecklistRow("Groq key connected", setupState.hasApiKey)
+                ChecklistRow("Speech key connected", setupState.hasApiKey || setupState.hasSarvamKey)
                 ChecklistRow("Microphone allowed", micGranted)
                 ChecklistRow("Floating bubble allowed", overlayGranted)
                 ChecklistRow("Text insertion enabled", accessibilityEnabled)
                 ChecklistRow("Notifications allowed", notificationsGranted)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        DarkCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Speech language", style = MaterialTheme.typography.labelLarge.copy(color = NudiAccent))
+                var languageMenuOpen by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedNudiButton(
+                        label = setupState.speechLanguage.displayName,
+                        onClick = { languageMenuOpen = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    DropdownMenu(
+                        expanded = languageMenuOpen,
+                        onDismissRequest = { languageMenuOpen = false },
+                    ) {
+                        SpeechLanguage.entries.forEach { language ->
+                            DropdownMenuItem(
+                                text = { Text(language.displayName) },
+                                onClick = {
+                                    languageMenuOpen = false
+                                    onSelectLanguage(language)
+                                },
+                            )
+                        }
+                    }
+                }
+                if (!setupState.hasSarvamKey) {
+                    Text(
+                        "Add a Sarvam key in setup for the best Indic language accuracy.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = NudiMuted),
+                    )
+                }
             }
         }
         if (allRequiredReady) {
@@ -1150,6 +1333,14 @@ private fun openOverlaySettings(context: Context) {
         Uri.parse("package:${context.packageName}"),
     )
     context.startActivity(intent)
+}
+
+private fun openSarvamDashboard(context: Context) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://dashboard.sarvam.ai/")))
+}
+
+private fun openGeminiConsole(context: Context) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
 }
 
 private fun openGroqConsole(context: Context) {
