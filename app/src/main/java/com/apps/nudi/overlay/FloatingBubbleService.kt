@@ -27,6 +27,7 @@ import com.apps.nudi.MainActivity
 import com.apps.nudi.R
 import com.apps.nudi.accessibility.AccessibilityBridge
 import com.apps.nudi.accessibility.FocusedField
+import com.apps.nudi.attach.AttachmentTray
 import com.apps.nudi.dictation.DictationPhase
 import com.apps.nudi.dictation.DictationState
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +45,7 @@ class FloatingBubbleService : Service() {
     private var bubble: FrameLayout? = null
     private var bubbleLogo: ImageView? = null
     private var bubbleStatus: TextView? = null
+    private var bubbleBadge: TextView? = null
     private var bubbleParams: WindowManager.LayoutParams? = null
     override fun onCreate() {
         super.onCreate()
@@ -128,6 +130,21 @@ class FloatingBubbleService : Service() {
             status,
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
         )
+        val badge = TextView(this).apply {
+            gravity = Gravity.CENTER
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(NUDI_BACKGROUND)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(BADGE_COLOR)
+            }
+            visibility = View.GONE
+        }
+        view.addView(
+            badge,
+            FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP or Gravity.END),
+        )
 
         val params = WindowManager.LayoutParams(
             size,
@@ -146,8 +163,9 @@ class FloatingBubbleService : Service() {
         bubble = view
         bubbleLogo = logo
         bubbleStatus = status
+        bubbleBadge = badge
         bubbleParams = params
-        updateBubble(coordinator.state.value, AccessibilityBridge.focusedField.value)
+        updateBubble(coordinator.state.value, AccessibilityBridge.focusedField.value, AttachmentTray.shared.items.value.size)
     }
 
     private fun attachDragAndTap(view: View, params: WindowManager.LayoutParams) {
@@ -190,12 +208,16 @@ class FloatingBubbleService : Service() {
 
     private fun collectState() {
         scope.launch {
-            combine(coordinator.state, AccessibilityBridge.focusedField) { dictation, focused -> dictation to focused }
-                .collect { (dictation, focused) -> updateBubble(dictation, focused) }
+            combine(
+                coordinator.state,
+                AccessibilityBridge.focusedField,
+                AttachmentTray.shared.items,
+            ) { dictation, focused, attachments -> Triple(dictation, focused, attachments.size) }
+                .collect { (dictation, focused, attachmentCount) -> updateBubble(dictation, focused, attachmentCount) }
         }
     }
 
-    private fun updateBubble(dictation: DictationState, focused: FocusedField?) {
+    private fun updateBubble(dictation: DictationState, focused: FocusedField?, attachmentCount: Int) {
         val view = bubble ?: return
         val logo = bubbleLogo ?: return
         val status = bubbleStatus ?: return
@@ -203,7 +225,12 @@ class FloatingBubbleService : Service() {
         view.alpha = when {
             dictation.phase == DictationPhase.Recording || dictation.phase == DictationPhase.Transcribing -> 1f
             focused != null -> 1f
+            attachmentCount > 0 -> 1f
             else -> 0.42f
+        }
+        bubbleBadge?.let { badge ->
+            badge.visibility = if (attachmentCount > 0) View.VISIBLE else View.GONE
+            badge.text = attachmentCount.toString()
         }
 
         val (label, color, showLogo) = when (dictation.phase) {
@@ -229,6 +256,7 @@ class FloatingBubbleService : Service() {
         bubble = null
         bubbleLogo = null
         bubbleStatus = null
+        bubbleBadge = null
         bubbleParams = null
     }
 
@@ -249,5 +277,6 @@ class FloatingBubbleService : Service() {
         const val UPLOADING_COLOR = 0xFF2563EB.toInt()
         const val SUCCESS_COLOR = 0xFF16A34A.toInt()
         const val ERROR_COLOR = 0xFFEA580C.toInt()
+        const val BADGE_COLOR = 0xFFC59B6D.toInt()
     }
 }

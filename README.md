@@ -25,6 +25,7 @@ The name Nudi means "speak" in Kannada.
 - Inserts dictated text through Android Accessibility into the focused editable field.
 - Includes an offline Whisper path wired through `whisper.cpp` and the Android NDK.
 - Accepts an optional Google Gemini key during onboarding for upcoming "Ask Nudi" task features (unused in this release).
+- Registers as a share target and text-selection action: share files, images, links, or selected text to Nudi and it lands in an on-device tray, shown as a count badge on the bubble, ready for upcoming voice commands.
 
 ## Permissions
 

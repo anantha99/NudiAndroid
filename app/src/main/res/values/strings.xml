@@ -5,4 +5,8 @@
     <string name="notification_channel_dictation">Nudi dictation</string>
     <string name="notification_dictation_running">Nudi dictation bubble is running</string>
     <string name="privacy_policy_url">https://anantha99.github.io/NudiAndroid/privacy-policy.html</string>
+    <string name="share_target_label">Nudi</string>
+    <string name="share_receive_one">Added to Nudi — tap the bubble and say what to do</string>
+    <string name="share_receive_many">Added %1$d items to Nudi</string>
+    <string name="share_receive_failed">Nudi couldn\'t read that</string>
 </resources>
