@@ -24,8 +24,8 @@ The name Nudi means "speak" in Kannada.
 - Auto-stops Sarvam recordings just before the provider's 30-second per-request cap.
 - Inserts dictated text through Android Accessibility into the focused editable field.
 - Includes an offline Whisper path wired through `whisper.cpp` and the Android NDK.
-- Accepts an optional Google Gemini key during onboarding for upcoming "Ask Nudi" task features (unused in this release).
-- Registers as a share target and text-selection action: share files, images, links, or selected text to Nudi and it lands in an on-device tray, shown as a count badge on the bubble, ready for upcoming voice commands.
+- Registers as a share target and text-selection action: share files, images, links, or selected text to Nudi and it lands in an on-device tray, shown as a count badge on the bubble.
+- Ask Nudi: long-press the bubble (or tap it while the tray has items) and speak a command in any supported language — "translate this to Hindi", "summarize this and put it in the field". Gemini plans the action, an overlay panel shows what was heard and the result, and side-effecting actions will ask for confirmation before running. Requires a Gemini API key; without one Nudi stays dictation-only.
 
 ## Permissions
 

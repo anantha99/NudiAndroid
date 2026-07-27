@@ -20,6 +20,8 @@ class DictationCoordinator(
     private val audioRecorder: AudioRecorder,
     private val transcriptionRouter: TranscriptionRouter,
     private val textInjector: TextInjector,
+    /** The agent shares the microphone; neither side may record while the other is mid-session. */
+    private val agentBusy: () -> Boolean = { false },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
     private val mutableState = MutableStateFlow(DictationState())
@@ -42,6 +44,13 @@ class DictationCoordinator(
 
     fun startRecording() {
         if (mutableState.value.phase == DictationPhase.Recording) return
+        if (agentBusy()) {
+            mutableState.value = DictationState(
+                phase = DictationPhase.Error,
+                message = "Ask Nudi is busy",
+            )
+            return
+        }
         cancelSuccessReset()
         val provider = transcriptionRouter.selectedProvider()
         val readiness = provider.readiness()

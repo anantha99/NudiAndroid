@@ -27,20 +27,27 @@ import com.apps.nudi.MainActivity
 import com.apps.nudi.R
 import com.apps.nudi.accessibility.AccessibilityBridge
 import com.apps.nudi.accessibility.FocusedField
+import com.apps.nudi.agent.AgentPhase
+import com.apps.nudi.agent.AgentState
 import com.apps.nudi.attach.AttachmentTray
 import com.apps.nudi.dictation.DictationPhase
 import com.apps.nudi.dictation.DictationState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class FloatingBubbleService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val coordinator by lazy { AppGraph.dictationCoordinator(this) }
+    private val agentCoordinator by lazy { AppGraph.agentCoordinator(this) }
     private lateinit var windowManager: WindowManager
+    private var agentPanel: AgentPanelWindow? = null
+    private var agentDismissJob: Job? = null
 
     private var bubble: FrameLayout? = null
     private var bubbleLogo: ImageView? = null
@@ -51,6 +58,14 @@ class FloatingBubbleService : Service() {
         super.onCreate()
         FloatingBubbleState.markRunning(true)
         windowManager = getSystemService(WindowManager::class.java)
+        agentPanel = AgentPanelWindow(
+            context = this,
+            windowManager = windowManager,
+            onConfirm = { agentCoordinator.confirmPendingAction() },
+            onCancel = {
+                if (agentCoordinator.busy) agentCoordinator.cancel() else agentCoordinator.dismissResult()
+            },
+        )
         startAsForegroundService()
         maybeAddBubble()
         collectState()
@@ -67,6 +82,9 @@ class FloatingBubbleService : Service() {
     override fun onDestroy() {
         FloatingBubbleState.markRunning(false)
         coordinator.cancelRecording()
+        agentCoordinator.cancel()
+        agentPanel?.remove()
+        agentPanel = null
         removeBubble()
         scope.cancel()
         super.onDestroy()
@@ -165,16 +183,27 @@ class FloatingBubbleService : Service() {
         bubbleStatus = status
         bubbleBadge = badge
         bubbleParams = params
-        updateBubble(coordinator.state.value, AccessibilityBridge.focusedField.value, AttachmentTray.shared.items.value.size)
+        updateBubble(
+            coordinator.state.value,
+            AccessibilityBridge.focusedField.value,
+            AttachmentTray.shared.items.value.size,
+            agentCoordinator.state.value,
+        )
     }
 
     private fun attachDragAndTap(view: View, params: WindowManager.LayoutParams) {
         val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
         var initialX = 0
         var initialY = 0
         var downRawX = 0f
         var downRawY = 0f
         var dragging = false
+        var longPressFired = false
+        val longPressRunnable = Runnable {
+            longPressFired = true
+            agentCoordinator.toggle()
+        }
 
         view.setOnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -184,12 +213,17 @@ class FloatingBubbleService : Service() {
                     downRawX = event.rawX
                     downRawY = event.rawY
                     dragging = false
+                    longPressFired = false
+                    view.postDelayed(longPressRunnable, longPressTimeout)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - downRawX
                     val dy = event.rawY - downRawY
-                    if (!dragging && (kotlin.math.abs(dx) > touchSlop || kotlin.math.abs(dy) > touchSlop)) dragging = true
+                    if (!dragging && (kotlin.math.abs(dx) > touchSlop || kotlin.math.abs(dy) > touchSlop)) {
+                        dragging = true
+                        view.removeCallbacks(longPressRunnable)
+                    }
                     if (dragging) {
                         params.x = initialX + dx.toInt()
                         params.y = (initialY + dy.toInt()).coerceAtLeast(0)
@@ -198,11 +232,28 @@ class FloatingBubbleService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!dragging) coordinator.toggleRecording()
+                    view.removeCallbacks(longPressRunnable)
+                    if (!dragging && !longPressFired) handleTap()
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    view.removeCallbacks(longPressRunnable)
                     true
                 }
                 else -> false
             }
+        }
+    }
+
+    /**
+     * Tap keeps meaning "dictate". An active agent session owns the bubble until it ends, and a
+     * non-empty tray means the user shared something for Nudi to act on, so tap enters command mode.
+     */
+    private fun handleTap() {
+        when {
+            agentCoordinator.busy -> agentCoordinator.toggle()
+            AttachmentTray.shared.current().isNotEmpty() -> agentCoordinator.toggle()
+            else -> coordinator.toggleRecording()
         }
     }
 
@@ -212,33 +263,65 @@ class FloatingBubbleService : Service() {
                 coordinator.state,
                 AccessibilityBridge.focusedField,
                 AttachmentTray.shared.items,
-            ) { dictation, focused, attachments -> Triple(dictation, focused, attachments.size) }
-                .collect { (dictation, focused, attachmentCount) -> updateBubble(dictation, focused, attachmentCount) }
+                agentCoordinator.state,
+            ) { dictation, focused, attachments, agent -> BubbleInputs(dictation, focused, attachments.size, agent) }
+                .collect { inputs ->
+                    updateBubble(inputs.dictation, inputs.focused, inputs.attachmentCount, inputs.agent)
+                    updateAgentPanel(inputs.agent)
+                }
         }
     }
 
-    private fun updateBubble(dictation: DictationState, focused: FocusedField?, attachmentCount: Int) {
+    private fun updateAgentPanel(agent: AgentState) {
+        agentPanel?.update(agent)
+        agentDismissJob?.cancel()
+        if (agent.phase == AgentPhase.Done || agent.phase == AgentPhase.Error) {
+            agentDismissJob = scope.launch {
+                delay(AGENT_RESULT_DISMISS_MILLIS)
+                agentCoordinator.dismissResult()
+            }
+        }
+    }
+
+    private fun updateBubble(
+        dictation: DictationState,
+        focused: FocusedField?,
+        attachmentCount: Int,
+        agent: AgentState,
+    ) {
         val view = bubble ?: return
         val logo = bubbleLogo ?: return
         val status = bubbleStatus ?: return
         view.visibility = View.VISIBLE
         view.alpha = when {
             dictation.phase == DictationPhase.Recording || dictation.phase == DictationPhase.Transcribing -> 1f
+            agent.phase != AgentPhase.Idle -> 1f
             focused != null -> 1f
             attachmentCount > 0 -> 1f
             else -> 0.42f
         }
         bubbleBadge?.let { badge ->
-            badge.visibility = if (attachmentCount > 0) View.VISIBLE else View.GONE
+            badge.visibility = if (attachmentCount > 0 && agent.phase == AgentPhase.Idle) View.VISIBLE else View.GONE
             badge.text = attachmentCount.toString()
         }
 
-        val (label, color, showLogo) = when (dictation.phase) {
-            DictationPhase.Idle -> Triple("", IDLE_COLOR, true)
-            DictationPhase.Recording -> Triple("\u25CF", RECORDING_COLOR, false)
-            DictationPhase.Transcribing -> Triple("\u2026", UPLOADING_COLOR, false)
-            DictationPhase.Success -> Triple("\u2713", SUCCESS_COLOR, false)
-            DictationPhase.Error -> Triple("!", ERROR_COLOR, false)
+        // An active agent session owns the bubble face; otherwise dictation state shows as before.
+        val (label, color, showLogo) = if (agent.phase != AgentPhase.Idle) {
+            when (agent.phase) {
+                AgentPhase.Listening -> Triple("\u25CF", RECORDING_COLOR, false)
+                AgentPhase.Transcribing, AgentPhase.Thinking, AgentPhase.Working -> Triple("\u2026", THINKING_COLOR, false)
+                AgentPhase.AwaitingConfirmation -> Triple("?", THINKING_COLOR, false)
+                AgentPhase.Done -> Triple("\u2713", SUCCESS_COLOR, false)
+                else -> Triple("!", ERROR_COLOR, false)
+            }
+        } else {
+            when (dictation.phase) {
+                DictationPhase.Idle -> Triple("", IDLE_COLOR, true)
+                DictationPhase.Recording -> Triple("\u25CF", RECORDING_COLOR, false)
+                DictationPhase.Transcribing -> Triple("\u2026", UPLOADING_COLOR, false)
+                DictationPhase.Success -> Triple("\u2713", SUCCESS_COLOR, false)
+                DictationPhase.Error -> Triple("!", ERROR_COLOR, false)
+            }
         }
         logo.visibility = if (showLogo) View.VISIBLE else View.GONE
         status.visibility = if (showLogo) View.GONE else View.VISIBLE
@@ -278,5 +361,14 @@ class FloatingBubbleService : Service() {
         const val SUCCESS_COLOR = 0xFF16A34A.toInt()
         const val ERROR_COLOR = 0xFFEA580C.toInt()
         const val BADGE_COLOR = 0xFFC59B6D.toInt()
+        const val THINKING_COLOR = 0xFF7C3AED.toInt()
+        const val AGENT_RESULT_DISMISS_MILLIS = 7_000L
     }
+
+    private data class BubbleInputs(
+        val dictation: DictationState,
+        val focused: FocusedField?,
+        val attachmentCount: Int,
+        val agent: AgentState,
+    )
 }
